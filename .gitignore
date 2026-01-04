@@ -1,0 +1,9 @@
+# n8n sensitive data
+.env
+*.env
+credentials.json
+auth/
+node_modules/
+
+# OS files
+.DS_Store

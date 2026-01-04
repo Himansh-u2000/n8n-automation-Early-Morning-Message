@@ -1,0 +1,396 @@
+{
+  "name": "Early Morning Messages",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Schedule Message",
+        "formDescription": "It is use to schedule messages for professional late night messages deliver on early morning",
+        "formFields": {
+          "values": [
+            {
+              "fieldName": "message",
+              "fieldLabel": "Message ",
+              "fieldType": "textarea",
+              "placeholder": "=",
+              "requiredField": true
+            },
+            {
+              "fieldName": "Send At",
+              "fieldLabel": "Send At",
+              "fieldType": "date",
+              "requiredField": true
+            },
+            {
+              "fieldName": "platoform",
+              "fieldLabel": "Platform",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "WhatsApp"
+                  },
+                  {
+                    "option": "Email"
+                  },
+                  {
+                    "option": "Both"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldName": "Mobile Number",
+              "fieldLabel": "WhatsApp Number"
+            },
+            {
+              "fieldName": "Email",
+              "fieldLabel": "Email",
+              "fieldType": "email"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.4,
+      "position": [
+        -128,
+        -112
+      ],
+      "id": "b60d90ab-dc9f-454d-97b3-cee4c1336c92",
+      "name": "On form submission",
+      "webhookId": "26f0bc92-ef34-4bef-aa6f-3ee79975ca88"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.platoform }}",
+                    "rightValue": "WhatsApp",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "a6f5a639-d59b-450a-bece-19422f712e77"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "4311afb6-8cec-4fec-a4dc-e264f63939bb",
+                    "leftValue": "={{ $json.platoform }}",
+                    "rightValue": "Email",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "b11dfd8b-a28f-4fbf-8619-154d6b7fc51b",
+                    "leftValue": "={{ $json.platoform }}",
+                    "rightValue": "Both",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        320,
+        -128
+      ],
+      "id": "a5e95ef7-7073-4fb1-a89c-2a7812a8e1c8",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Rewrite the following message in a professional email tone.\n\nRules:\n- Do NOT change the meaning\n- Keep the email concise\n- Generate a professional subject\n- Generate a professional email body\n- Output MUST be valid JSON\n- Do NOT add explanations\n- Do NOT wrap in markdown\n- Do NOT include backticks\n- Do NOT include any text outside JSON\n- Do Not Write \"Please note that this message was dispatched outside of standard business hours.\"\n- Output should be straight up\n\n\nRequired JSON format:\n{\n  \"subject\": \"string\",\n  \"message\": \"string\"\n}\n\nMessage:\n{{ $('On form submission').item.json.message }}\n"
+            }
+          ]
+        },
+        "jsonOutput": true,
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        544,
+        -16
+      ],
+      "id": "7f42cb19-81e3-4fa2-bdad-1f0afbe7368b",
+      "name": "Message a model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "N3mUWXlhDHIUfpfg",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gemini returns an array → first item → content → parts → text\nconst rawText = items[0]?.json?.content?.parts?.[0]?.text;\n\nif (!rawText) {\n  throw new Error(\"Gemini did not return any text output\");\n}\n\nlet parsed;\n\ntry {\n  parsed = JSON.parse(rawText);\n} catch (err) {\n  throw new Error(\"Gemini output is not valid JSON:\\n\" + rawText);\n}\n\nreturn [\n  {\n    subject: parsed.subject,\n    message: parsed.message\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        -16
+      ],
+      "id": "52b34657-58d5-4c73-82cd-1cdeb8096956",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('On form submission').item.json.Email }}",
+        "subject": "={{ $json.subject }}",
+        "emailType": "text",
+        "message": "={{ $json.message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        -16
+      ],
+      "id": "1a4ba067-c27f-4377-8cc9-9a86d2fd57e9",
+      "name": "Send a message",
+      "webhookId": "b8410e74-7b13-4bca-a3ec-2f6fcf3ccb1e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "vpXpl6HPBD1JdgDI",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "models/gemini-2.5-flash",
+          "mode": "list",
+          "cachedResultName": "models/gemini-2.5-flash"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=rewrite this message for whatsapp with very very less minimal use of emojis.\ncorrect grammer and if message is in Hinglish than make the message in Hinglish only.\nOutput should be stright up \n{{ $('On form submission').item.json.message }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.googleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        544,
+        -208
+      ],
+      "id": "b19a54ce-ffbe-4776-98d2-e180bb6ef6d4",
+      "name": "Message a model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "N3mUWXlhDHIUfpfg",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://10.47.0.5:3001/send",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "number",
+              "value": "=91{{ $('On form submission').item.json['Mobile Number'] }}"
+            },
+            {
+              "name": "message",
+              "value": "={{ $json.content.parts[0].text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        896,
+        -208
+      ],
+      "id": "525baaf0-4273-4aa4-941a-1385c25c7b62",
+      "name": "Send WhatsApp Message"
+    },
+    {
+      "parameters": {
+        "resume": "specificTime",
+        "dateTime": "={{ new Date($json[\"Send At\"] + \"T07:00:00\") }}"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        96,
+        -112
+      ],
+      "id": "e397cf6c-7924-4bb8-9845-94ec14af91a4",
+      "name": "Wait",
+      "webhookId": "29ad0729-e845-4418-938b-90a6d607b96d"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "On form submission": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model1": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "8eac13c1-735b-4cfa-af25-0f672608d1f2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1c27cf4b6cff0db769682e47a192ce2203f2fd2b7d4b1793a4dcc7788eb23488"
+  },
+  "id": "aR1umaPHXs5osH9T",
+  "tags": []
+}
